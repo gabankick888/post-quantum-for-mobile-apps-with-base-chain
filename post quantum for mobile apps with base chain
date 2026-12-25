@@ -1,0 +1,73 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract QuantumShield {
+
+    address public owner;
+
+    struct QuantumWallet {
+        bytes32 publicKeyHash;
+        bool registered;
+        uint256 registeredAt;
+    }
+
+    mapping(address => QuantumWallet) public wallets;
+    mapping(address => bool) public protectedStatus;
+
+    event WalletProtected(address indexed user);
+    event SecurityUpdated(address indexed user, bool status);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not authorized");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    // Register post-quantum public key hash
+    function registerQuantumKey(
+        bytes32 keyHash
+    ) external {
+        require(keyHash != bytes32(0), "Invalid key");
+
+        wallets[msg.sender] = QuantumWallet({
+            publicKeyHash: keyHash,
+            registered: true,
+            registeredAt: block.timestamp
+        });
+
+        protectedStatus[msg.sender] = true;
+
+        emit WalletProtected(msg.sender);
+    }
+
+    // Update security status
+    function updateSecurity(
+        address user,
+        bool status
+    ) external onlyOwner {
+        protectedStatus[user] = status;
+
+        emit SecurityUpdated(user, status);
+    }
+
+    // Check wallet protection
+    function isProtected(
+        address user
+    ) external view returns (bool) {
+        return wallets[user].registered &&
+               protectedStatus[user];
+    }
+
+    // Verify registered public key hash
+    function verifyKey(
+        address user,
+        bytes32 keyHash
+    ) external view returns (bool) {
+        return wallets[user].publicKeyHash == keyHash &&
+               wallets[user].registered;
+    }
+}
